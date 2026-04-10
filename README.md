@@ -7,7 +7,7 @@ schedule for the Los Angeles 2028 Olympic Games.
 
 - **Sport Excitement Sliders**: Rate every Olympic sport from 1-10 to reflect your personal preferences
 - **Budget Optimizer**: Set a total ticket budget and the algorithm maximizes value within it
-- **Zone-Efficiency Engine**: Minimizes cross-venue travel across LA's sprawling Olympic footprint
+- **Zone-Efficiency Engine**: Minimizes cross-venue travel across LA's big-ass Olympic footprint
 - **Finals vs Prelims Weighting**: Adjustable multiplier to prioritize gold medal sessions
 - **Interactive Schedule Table**: Sortable, filterable, color-coded by session type
 - **Visualizations**: Spending by sport, sessions by day, zone distribution, excitement vs cost

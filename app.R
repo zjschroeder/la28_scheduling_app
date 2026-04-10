@@ -71,6 +71,13 @@ default_scores <- setNames(default_scores_df$default_excitement, default_scores_
 
 all_zones <- sort(unique(sessions$zone))
 
+# Per-sport gender availability
+genders_by_sport <- sessions %>%
+  distinct(sport, gender) %>%
+  group_by(sport) %>%
+  summarise(genders = list(sort(unique(gender))), .groups = "drop") %>%
+  { setNames(.$genders, .$sport) }
+
 sports_with_finals <- sessions %>%
   filter(session_type == "Final") %>%
   pull(sport) %>%
@@ -125,6 +132,7 @@ build_schedule <- function(
   required_finals_sports = character(0),
   required_bronze_sports = character(0),
   preferred_zones = character(0),
+  sport_gender_selections = list(),
   zone_drive_fn = get_drive_minutes
 ) {
 
@@ -137,7 +145,20 @@ build_schedule <- function(
                        sessions_df$date <= date_range[2] &
                        !sessions_df$sport %in% excluded_sports, , drop = FALSE]
 
-  message("[build_schedule] Pool after date/sport filter: ", nrow(pool), " rows")
+  # Per-sport gender filter: for each sport, only keep sessions whose gender
+  # is in the user's selection for that sport. If no selection provided, keep all.
+  if (length(sport_gender_selections) > 0 && "gender" %in% names(pool)) {
+    keep_gender <- sapply(seq_len(nrow(pool)), function(i) {
+      sp <- pool$sport[i]
+      g  <- pool$gender[i]
+      sel <- sport_gender_selections[[sp]]
+      if (is.null(sel)) return(TRUE)  # no selection = keep all
+      g %in% sel
+    })
+    pool <- pool[keep_gender, , drop = FALSE]
+  }
+
+  message("[build_schedule] Pool after date/sport/gender filter: ", nrow(pool), " rows")
 
   pool$user_excitement <- sapply(pool$sport, function(s) {
     if (s %in% names(excitement_scores)) excitement_scores[[s]] else 4.5
@@ -326,8 +347,75 @@ build_schedule <- function(
 # ---------------------------------------------------------------------------
 sport_id <- function(s) gsub("[^A-Za-z0-9]", "_", s)
 
-# Custom CSS for polish, hover effects, transitions, and Olympic branding
+# Custom CSS for polish, hover effects, transitions, Olympic branding, and collapsible sections
 custom_css <- "
+/* --- Collapsible section headers --- */
+.collapsible-header {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+.collapsible-header:hover {
+  background: rgba(11,61,145,0.05);
+}
+.collapsible-header .chevron {
+  transition: transform 0.25s ease;
+  color: #0B3D91;
+  font-size: 0.85em;
+}
+.collapsible-header.collapsed .chevron {
+  transform: rotate(-90deg);
+}
+.collapsible-body {
+  overflow: hidden;
+  transition: max-height 0.35s ease, opacity 0.25s ease;
+  max-height: 1000px;
+  opacity: 1;
+}
+.collapsible-body.collapsed {
+  max-height: 0;
+  opacity: 0;
+}
+
+/* --- Sport selector chips --- */
+.sport-chip {
+  display: inline-block;
+  padding: 5px 14px;
+  margin: 3px 4px;
+  border-radius: 20px;
+  border: 2px solid #0B3D91;
+  background: white;
+  color: #0B3D91;
+  font-weight: 600;
+  font-size: 0.85em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+.sport-chip:hover {
+  background: rgba(11,61,145,0.08);
+  transform: translateY(-1px);
+}
+.sport-chip.selected {
+  background: #0B3D91;
+  color: white;
+  box-shadow: 0 2px 8px rgba(11,61,145,0.3);
+}
+[data-bs-theme='dark'] .sport-chip {
+  border-color: #6eb5ff;
+  color: #6eb5ff;
+  background: transparent;
+}
+[data-bs-theme='dark'] .sport-chip.selected {
+  background: #6eb5ff;
+  color: #1a1a2e;
+}
+
 /* --- Olympic-branded gradient accents --- */
 .navbar { background: linear-gradient(135deg, #0B3D91 0%, #1A56C4 60%, #2980B9 100%) !important; }
 .navbar .navbar-brand { font-weight: 700; letter-spacing: 0.5px; }
@@ -386,6 +474,13 @@ custom_css <- "
 /* --- Sidebar polish --- */
 .bslib-sidebar-layout > .sidebar {
   border-right: 1px solid rgba(0,0,0,0.06);
+  overflow-y: auto;
+}
+/* Make sure selectize dropdowns in the sidebar aren't clipped */
+.sidebar .selectize-dropdown {
+  position: static !important;
+  max-height: 200px;
+  overflow-y: auto;
 }
 .sidebar .sidebar-title {
   font-weight: 700;
@@ -466,6 +561,20 @@ ui <- page_navbar(
   ) |> bs_add_rules(custom_css),
   bg = "#0B3D91", inverse = TRUE,
 
+  # Custom JS for chip toggling
+  header = tags$head(tags$script(HTML("
+    Shiny.addCustomMessageHandler('toggleChip', function(msg) {
+      var chip = document.getElementById(msg.id);
+      if (chip) {
+        if (msg.selected) {
+          chip.classList.add('selected');
+        } else {
+          chip.classList.remove('selected');
+        }
+      }
+    });
+  "))),
+
   # Dark mode toggle + spacing in navbar
   nav_spacer(),
   nav_item(input_dark_mode(id = "dark_mode", mode = "light")),
@@ -473,122 +582,182 @@ ui <- page_navbar(
 
   # === TAB 1 ===
   nav_panel(
-    "1. Set Preferences", icon = icon("sliders"),
+    "1. Tell Us What You Like", icon = icon("sliders"),
     layout_sidebar(
       sidebar = sidebar(
-        width = 380, title = tags$span(icon("gear"), " Global Settings"),
+        width = 380, title = tags$span(icon("gear"), " Your Settings"),
 
-        tags$h5(icon("dollar-sign"), " Budget & Logistics",
-                style = "color: #0B3D91; font-weight: 700; margin-top: 4px;"),
-        numericInput("budget", "Total Budget ($)",
-                     value = 3000, min = 500, max = 20000, step = 250),
-        numericInput("max_price", "Max Price Per Session ($)",
-                     value = 300, min = 25, max = 1000, step = 25),
-        sliderInput("max_sessions", "Max Sessions Per Day",
-                    min = 1, max = 3, value = 2, step = 1),
-        dateRangeInput("date_range", "Date Range",
-                       start = "2028-07-14", end = "2028-07-30",
-                       min = "2028-07-10", max = "2028-07-30"),
-        checkboxInput("use_low_cost",
-                      "Use low-end cost estimates (optimistic)", value = FALSE),
-
-        hr(),
-        tags$h5(icon("trophy"), " Medal Session Excitement",
-                style = "color: #0B3D91; font-weight: 700;"),
-        p("How excited are you to watch finals and bronze matches in general?",
-          class = "text-muted", style = "font-size: 0.85em;"),
-        sliderInput("finals_excitement",
-                    "Finals / Gold Medal Excitement",
-                    min = 1, max = 10, value = 8, step = 0.5, post = " / 10"),
-        helpText("10 = strongly prefer finals, 5 = neutral, 1 = prefer prelims",
-                 style = "font-size: 0.78em; margin-top: -8px; color: #888;"),
-        sliderInput("bronze_excitement",
-                    "Bronze Medal Match Excitement",
-                    min = 1, max = 10, value = 5, step = 0.5, post = " / 10"),
-        helpText("10 = always include bronze, 5 = neutral, 1 = skip bronze",
-                 style = "font-size: 0.78em; margin-top: -8px; color: #888;"),
+        # --- Collapsible: Budget & Logistics ---
+        tags$div(
+          class = "collapsible-header",
+          onclick = "
+            this.classList.toggle('collapsed');
+            this.nextElementSibling.classList.toggle('collapsed');
+          ",
+          tags$h5(icon("dollar-sign"), " Budget & Logistics",
+                  style = "color: #0B3D91; font-weight: 700; margin: 0;"),
+          tags$span(class = "chevron", icon("chevron-down"))
+        ),
+        tags$div(
+          class = "collapsible-body",
+          numericInput("budget", "How much do you want to spend total?",
+                       value = 3000, min = 500, max = 20000, step = 250),
+          numericInput("max_price", "Most you'd pay for a single session?",
+                       value = 300, min = 25, max = 1000, step = 25),
+          sliderInput("max_sessions", "How many sessions can you handle per day?",
+                      min = 1, max = 3, value = 2, step = 1),
+          dateRangeInput("date_range", "When are you in town?",
+                         start = "2028-07-14", end = "2028-07-30",
+                         min = "2028-07-10", max = "2028-07-30"),
+          checkboxInput("use_low_cost",
+                        "Be optimistic about ticket prices", value = FALSE)
+        ),
 
         hr(),
-        tags$h5(icon("route"), " Travel & Filtering",
-                style = "color: #0B3D91; font-weight: 700;"),
-        sliderInput("zone_penalty", "Zone-Hop Avoidance",
-                    min = 0, max = 5, value = 2, step = 0.5,
-                    post = "  (0 = ignore, 5 = strongly avoid)"),
-        sliderInput("min_excitement",
-                    "Min Sport Excitement to Include",
-                    min = 1, max = 8, value = 4, step = 0.5),
-        selectInput("preferred_zones", "Preferred Zones (optional)",
-                    choices = all_zones, multiple = TRUE, selected = NULL),
+
+        # --- Collapsible: Medal Session Excitement ---
+        tags$div(
+          class = "collapsible-header",
+          onclick = "
+            this.classList.toggle('collapsed');
+            this.nextElementSibling.classList.toggle('collapsed');
+          ",
+          tags$h5(icon("trophy"), " Medal Session Excitement",
+                  style = "color: #0B3D91; font-weight: 700; margin: 0;"),
+          tags$span(class = "chevron", icon("chevron-down"))
+        ),
+        tags$div(
+          class = "collapsible-body",
+          p("Do you want to prioritize gold medal finals, or are preliminary rounds just as fun?",
+            class = "text-muted", style = "font-size: 0.85em;"),
+          sliderInput("finals_excitement",
+                      "How much do you care about seeing finals?",
+                      min = 1, max = 10, value = 8, step = 0.5,
+                      ticks = FALSE),
+          tags$div(
+            style = "display: flex; justify-content: space-between; font-size: 0.75em; color: #888; margin-top: -12px; margin-bottom: 12px; padding: 0 4px;",
+            tags$span("Prefer Prelims"),
+            tags$span("Neutral"),
+            tags$span("Strongly Prefer Finals")
+          ),
+          sliderInput("bronze_excitement",
+                      "What about bronze medal matches?",
+                      min = 1, max = 10, value = 5, step = 0.5,
+                      ticks = FALSE),
+          tags$div(
+            style = "display: flex; justify-content: space-between; font-size: 0.75em; color: #888; margin-top: -12px; margin-bottom: 8px; padding: 0 4px;",
+            tags$span("Skip Bronze"),
+            tags$span("Neutral"),
+            tags$span("Always Include")
+          )
+        ),
 
         hr(),
-        actionButton("generate", "Generate My Schedule",
+
+        # --- Collapsible: Travel & Filtering ---
+        tags$div(
+          class = "collapsible-header",
+          onclick = "
+            this.classList.toggle('collapsed');
+            this.nextElementSibling.classList.toggle('collapsed');
+          ",
+          tags$h5(icon("route"), " Travel & Filtering",
+                  style = "color: #0B3D91; font-weight: 700; margin: 0;"),
+          tags$span(class = "chevron", icon("chevron-down"))
+        ),
+        tags$div(
+          class = "collapsible-body",
+          sliderInput("zone_penalty", "How do you feel about traveling between zones?",
+                      min = 0, max = 5, value = 2, step = 0.5,
+                      ticks = FALSE),
+          tags$div(
+            style = "display: flex; justify-content: space-between; font-size: 0.75em; color: #888; margin-top: -12px; margin-bottom: 12px; padding: 0 4px;",
+            tags$span("I don't care"),
+            tags$span("Strongly avoid")
+          ),
+          selectInput("preferred_zones", "Any zones you'd prefer to stay near?",
+                      choices = all_zones, multiple = TRUE, selected = NULL)
+        ),
+
+        hr(),
+        actionButton("generate", "Build My Schedule",
                      class = "btn-primary btn-lg w-100",
                      icon = icon("calendar-check"))
       ),
 
-      # --- Main: sport cards ---
-      card(
-        card_header(class = "bg-primary text-white",
-          tags$span(icon("star"), " Sport Preferences",
-                    style = "font-size: 1.05em;"),
-          tags$span("Rate excitement & mark must-see medal sessions",
-                    style = "font-size: 0.82em; opacity: 0.85; margin-left: 8px;")
-        ),
-        card_body(
-          style = "padding: 20px 24px;",
-          p("Drag each slider to rate your excitement (1\u201310). ",
-            "Check boxes to ", tags$b("require"), " finals or bronze sessions \u2014 ",
-            "the optimizer will reserve those first, even at the cost of a zone hop.",
-            class = "text-muted", style = "margin-bottom: 16px;"),
-
-          # Header row
-          fluidRow(
-            column(5, tags$b("Sport & Excitement (1\u201310)",
-                             style = "font-size: 0.9em; color: #0B3D91;")),
-            column(3, tags$b("Must See Finals?",
-                             style = "font-size: 0.9em; color: #0B3D91;")),
-            column(3, tags$b("Must See Bronze?",
-                             style = "font-size: 0.9em; color: #0B3D91;")),
-            style = paste0("border-bottom: 2px solid #0B3D91; ",
-                           "padding-bottom: 8px; margin-bottom: 12px;")
+      # --- Main: 2-step sport selection ---
+      tagList(
+        # Step 1: Sport selector chips
+        card(
+          card_header(class = "bg-primary text-white",
+            tags$span(icon("hand-pointer"), " Step 1: Pick Your Sports",
+                      style = "font-size: 1.05em;"),
+            tags$span("Click the sports you want to see",
+                      style = "font-size: 0.82em; opacity: 0.85; margin-left: 8px;")
           ),
-
-          # Per-sport rows
-          lapply(all_sports, function(s) {
-            sid <- sport_id(s)
-            def <- as.numeric(default_scores[s])
-            if (is.na(def)) def <- 4.5
-            has_f <- s %in% sports_with_finals
-            has_b <- s %in% sports_with_bronze
-
-            fluidRow(
-              class = "sport-row",
-              column(5,
-                sliderInput(paste0("exc_", sid), label = s,
-                            min = 1, max = 10, value = def,
-                            step = 0.5, ticks = FALSE, width = "100%")
-              ),
-              column(3,
-                if (has_f) {
-                  checkboxInput(paste0("req_final_", sid),
-                                label = "Require finals", value = FALSE)
-                } else {
-                  tags$span("No finals available",
-                            class = "text-muted",
-                            style = "font-size: 0.78em; font-style: italic;")
-                }
-              ),
-              column(3,
-                if (has_b) {
-                  checkboxInput(paste0("req_bronze_", sid),
-                                label = "Require bronze", value = FALSE)
-                } else {
-                  tags$span("\u2014", class = "text-muted",
-                            style = "font-size: 0.78em;")
-                }
-              )
+          card_body(
+            style = "padding: 20px 24px;",
+            p("Which sports are you excited about? Click to select the ones you care about \u2014 ",
+              "anything you don't pick will be left out of your schedule entirely.",
+              class = "text-muted", style = "margin-bottom: 12px;"),
+            tags$div(
+              style = "margin-bottom: 8px;",
+              actionLink("select_all_sports", "Select all",
+                         style = "font-size: 0.85em; margin-right: 12px;"),
+              actionLink("deselect_all_sports", "Clear all",
+                         style = "font-size: 0.85em;")
+            ),
+            tags$div(
+              id = "sport_chips_container",
+              lapply(all_sports, function(s) {
+                sid <- sport_id(s)
+                tags$span(
+                  class = "sport-chip",
+                  id = paste0("chip_", sid),
+                  onclick = sprintf(
+                    "var chip = document.getElementById('chip_%s');
+                     chip.classList.toggle('selected');
+                     var isSelected = chip.classList.contains('selected');
+                     Shiny.setInputValue('sport_selected_%s', isSelected, {priority: 'event'});",
+                    sid, sid),
+                  s
+                )
+              })
             )
-          })
+          )
+        ),
+
+        # Step 2: Excitement sliders for selected sports (dynamic)
+        card(
+          card_header(class = "bg-primary text-white",
+            tags$span(icon("star"), " Step 2: Rate Your Excitement",
+                      style = "font-size: 1.05em;"),
+            tags$span("Fine-tune how much you want to see each sport",
+                      style = "font-size: 0.82em; opacity: 0.85; margin-left: 8px;")
+          ),
+          card_body(
+            style = "padding: 20px 24px;",
+            p("Drag the sliders to tell us how excited you are about each sport (1\u201310). ",
+              "You can also lock in must-see finals or bronze sessions, ",
+              "and pick which events (Men's, Women's, Mixed) you want for each sport.",
+              class = "text-muted", style = "margin-bottom: 16px;"),
+
+            # Header row
+            fluidRow(
+              column(4, tags$b("Sport & Excitement (1\u201310)",
+                               style = "font-size: 0.9em; color: #0B3D91;")),
+              column(2, tags$b("Must See Finals?",
+                               style = "font-size: 0.9em; color: #0B3D91;")),
+              column(2, tags$b("Must See Bronze?",
+                               style = "font-size: 0.9em; color: #0B3D91;")),
+              column(4, tags$b("Events to Include",
+                               style = "font-size: 0.9em; color: #0B3D91;")),
+              style = paste0("border-bottom: 2px solid #0B3D91; ",
+                             "padding-bottom: 8px; margin-bottom: 12px;")
+            ),
+
+            uiOutput("selected_sport_sliders")
+          )
         )
       )
     )
@@ -655,7 +824,7 @@ ui <- page_navbar(
                             paste0(" All Available Sessions (", nrow(sessions), " total)"))),
       card_body(
         style = "padding: 16px;",
-        p("Browse, filter, and search the full session database.",
+        p("Here's everything that's happening at the Games. Search, filter, and explore to your heart's content.",
           class = "text-muted", style = "margin-bottom: 12px;"),
         DTOutput("all_sessions_table")
       )
@@ -668,42 +837,36 @@ ui <- page_navbar(
     div(style = "max-width: 800px; margin: 0 auto;",
       card(card_body(
         style = "padding: 28px 32px;",
-        tags$h3("How the Optimizer Works",
+        tags$h3("How Does This Work?",
                 style = "color: #0B3D91; font-weight: 700; margin-bottom: 16px;"),
-        p("This app uses a ", tags$b("two-pass greedy weighted-scoring algorithm"), ":"),
+        p("Behind the scenes, we use a smart scoring system to build the best schedule for you. Here's the gist:"),
         tags$ol(
           style = "line-height: 1.7;",
-          tags$li(tags$b("Score each session: "),
-            "user_excitement \u00D7 session_type_multiplier + zone_bonus. ",
-            "The type multiplier is derived from the Finals / Bronze Excitement ",
-            "sliders: 1\u219200.2\u00D7 (deprioritize), 5\u21921.0\u00D7 (neutral), ",
-            "10\u21922.0\u00D7 (strongly prioritize). ",
-            "Semifinals = 40% of finals bonus; Quarterfinals = 20%."),
-          tags$li(tags$b("Pass 1 \u2014 Reserve required sessions: "),
-            "Sports with \u2018Require finals\u2019 or \u2018Require bronze\u2019 checked ",
-            "are scheduled first. They respect time overlaps, budget, and max-price, ",
-            "but outprioritize all other sessions. If a required session can\u2019t fit, ",
-            "it\u2019s flagged as FAILED."),
-          tags$li(tags$b("Pass 2 \u2014 Fill remaining slots: "),
-            "For each day, greedily pick the highest-scoring non-overlapping sessions ",
-            "that fit the remaining budget and per-ticket price cap."),
-          tags$li(tags$b("Zone cohesion (drive-time based): "),
-            "Adding a session in the same zone is free. ",
-            "A different zone incurs a penalty scaled by actual drive time: ",
-            "penalty = zone_slider \u00D7 (drive_minutes / 15). ",
-            "So a 15-min hop = 1\u00D7 the slider, 45-min = 3\u00D7. ",
-            "Drive times come from a curated zone-to-zone distance matrix."),
-          tags$li(tags$b("Max price filter: "),
-            "Sessions above your per-ticket ceiling are removed before scoring. ",
-            "This prevents expensive finals from eating the budget if you prefer ",
-            "more affordable variety.")
+          tags$li(tags$b("We score every session: "),
+            "Your excitement rating gets multiplied by how important the session type is ",
+            "(finals get a boost if you love them, prelims stay neutral). ",
+            "Semifinals get 40% of the finals boost, quarterfinals get 20%."),
+          tags$li(tags$b("Your must-sees go first: "),
+            "Any sport where you checked \u2018Must See Finals\u2019 or \u2018Must See Bronze\u2019 ",
+            "gets reserved before anything else. If one can't fit due to timing or budget, ",
+            "we'll let you know."),
+          tags$li(tags$b("Then we fill in the rest: "),
+            "Each day, we pick the highest-scoring sessions that don't overlap ",
+            "and still fit your budget."),
+          tags$li(tags$b("We keep travel in mind: "),
+            "Staying in the same zone is free. Hopping to a different one costs points based on ",
+            "actual drive time \u2014 a 15-min drive is a small penalty, a 45-min drive is a big one. ",
+            "How much that matters depends on your travel preference slider."),
+          tags$li(tags$b("Price caps keep things affordable: "),
+            "Any session above your per-ticket max gets filtered out before scoring, ",
+            "so pricey finals won't eat your whole budget.")
         ),
         hr(style = "margin: 20px 0;"),
-        tags$h4("Data Source",
+        tags$h4("Where's the Data From?",
                 style = "color: #0B3D91; font-weight: 700;"),
         p("LA28 Olympic Competition Schedule v3.0 (March 16, 2026). ",
-          "All times Pacific. Subject to change. ",
-          "Costs are estimates based on Paris 2024 ranges."),
+          "All times are Pacific. Things could change. ",
+          "Ticket prices are ballpark estimates based on what Paris 2024 looked like."),
         hr(style = "margin: 20px 0;"),
         p(tags$em("Not affiliated with the IOC or LA28."), class = "text-muted")
       ))
@@ -718,19 +881,137 @@ ui <- page_navbar(
 server <- function(input, output, session) {
   message("[SERVER] Server function started OK")
 
+  # --- Track which sports are selected via chips ---
+  selected_sports <- reactiveVal(character(0))
+
+  # Observe each sport's chip toggle
+  lapply(all_sports, function(s) {
+    sid <- sport_id(s)
+    observeEvent(input[[paste0("sport_selected_", sid)]], {
+      is_sel <- input[[paste0("sport_selected_", sid)]]
+      current <- selected_sports()
+      if (isTRUE(is_sel) && !s %in% current) {
+        selected_sports(sort(c(current, s)))
+      } else if (!isTRUE(is_sel) && s %in% current) {
+        selected_sports(setdiff(current, s))
+      }
+    }, ignoreInit = TRUE)
+  })
+
+  # Select all / Deselect all
+  observeEvent(input$select_all_sports, {
+    selected_sports(all_sports)
+    for (s in all_sports) {
+      sid <- sport_id(s)
+      session$sendCustomMessage("toggleChip", list(id = paste0("chip_", sid), selected = TRUE))
+    }
+  })
+  observeEvent(input$deselect_all_sports, {
+    selected_sports(character(0))
+    for (s in all_sports) {
+      sid <- sport_id(s)
+      session$sendCustomMessage("toggleChip", list(id = paste0("chip_", sid), selected = FALSE))
+    }
+  })
+
+  # --- Dynamic UI: render sliders only for selected sports ---
+  output$selected_sport_sliders <- renderUI({
+    sel <- selected_sports()
+    if (length(sel) == 0) {
+      return(p("Pick some sports above and they'll appear here for fine-tuning.",
+               class = "text-muted", style = "font-style: italic; padding: 20px 0;"))
+    }
+
+    lapply(sel, function(s) {
+      sid <- sport_id(s)
+      def <- as.numeric(default_scores[s])
+      if (is.na(def)) def <- 4.5
+      has_f <- s %in% sports_with_finals
+      has_b <- s %in% sports_with_bronze
+      sport_genders <- genders_by_sport[[s]]
+
+      # Build gender choices with friendly labels
+      gender_choices <- c()
+      if ("Men" %in% sport_genders) gender_choices <- c(gender_choices, c("Men's" = "Men"))
+      if ("Women" %in% sport_genders) gender_choices <- c(gender_choices, c("Women's" = "Women"))
+      if ("Mixed" %in% sport_genders) gender_choices <- c(gender_choices, c("Mixed" = "Mixed"))
+
+      fluidRow(
+        class = "sport-row",
+        column(4,
+          sliderInput(paste0("exc_", sid), label = s,
+                      min = 1, max = 10, value = def,
+                      step = 0.5, ticks = FALSE, width = "100%")
+        ),
+        column(2,
+          if (has_f) {
+            checkboxInput(paste0("req_final_", sid),
+                          label = "Must see", value = FALSE)
+          } else {
+            tags$span("None",
+                      class = "text-muted",
+                      style = "font-size: 0.78em; font-style: italic;")
+          }
+        ),
+        column(2,
+          if (has_b) {
+            checkboxInput(paste0("req_bronze_", sid),
+                          label = "Must see", value = FALSE)
+          } else {
+            tags$span("\u2014", class = "text-muted",
+                      style = "font-size: 0.78em;")
+          }
+        ),
+        column(4,
+          if (length(gender_choices) > 1) {
+            checkboxGroupInput(paste0("gender_", sid), label = NULL,
+                               choices = gender_choices,
+                               selected = unname(gender_choices),
+                               inline = TRUE)
+          } else {
+            tags$span(paste0(names(gender_choices), " only"),
+                      class = "text-muted",
+                      style = "font-size: 0.82em; font-style: italic; padding-top: 8px; display: inline-block;")
+          }
+        )
+      )
+    })
+  })
 
   get_excitement_scores <- reactive({
-    scores <- setNames(numeric(length(all_sports)), all_sports)
-    for (s in all_sports) {
+    sel <- selected_sports()
+    scores <- setNames(numeric(length(sel)), sel)
+    for (s in sel) {
       val <- input[[ paste0("exc_", sport_id(s)) ]]
       scores[s] <- if (!is.null(val)) val else 4.5
     }
     scores
   })
 
+  get_excluded_sports <- reactive({
+    setdiff(all_sports, selected_sports())
+  })
+
+  get_sport_gender_selections <- reactive({
+    sel <- selected_sports()
+    genders <- list()
+    for (s in sel) {
+      sid <- sport_id(s)
+      val <- input[[ paste0("gender_", sid) ]]
+      if (!is.null(val)) {
+        genders[[s]] <- val
+      } else {
+        # Sport has only one gender option — include everything available
+        genders[[s]] <- genders_by_sport[[s]]
+      }
+    }
+    genders
+  })
+
   get_required_finals <- reactive({
+    sel <- selected_sports()
     out <- character(0)
-    for (s in sports_with_finals) {
+    for (s in intersect(sel, sports_with_finals)) {
       val <- input[[ paste0("req_final_", sport_id(s)) ]]
       if (!is.null(val) && val) out <- c(out, s)
     }
@@ -738,8 +1019,9 @@ server <- function(input, output, session) {
   })
 
   get_required_bronze <- reactive({
+    sel <- selected_sports()
     out <- character(0)
-    for (s in sports_with_bronze) {
+    for (s in intersect(sel, sports_with_bronze)) {
       val <- input[[ paste0("req_bronze_", sport_id(s)) ]]
       if (!is.null(val) && val) out <- c(out, s)
     }
@@ -775,11 +1057,13 @@ server <- function(input, output, session) {
         zone_hop_penalty      = input$zone_penalty,
         finals_excitement     = input$finals_excitement,
         bronze_excitement     = input$bronze_excitement,
-        min_excitement        = input$min_excitement,
+        min_excitement        = 1,
         use_cost_low          = input$use_low_cost,
+        excluded_sports       = get_excluded_sports(),
         required_finals_sports = get_required_finals(),
         required_bronze_sports = get_required_bronze(),
-        preferred_zones       = input$preferred_zones
+        preferred_zones       = input$preferred_zones,
+        sport_gender_selections = get_sport_gender_selections()
       )
       progress$set(message = "Done!", value = 1)
       schedule_data(result)
@@ -788,11 +1072,11 @@ server <- function(input, output, session) {
       nav_select("main_nav", selected = "2. Your Schedule")
 
       showNotification(
-        paste0("Schedule built! ", nrow(result), " sessions selected."),
+        paste0("You're all set! ", nrow(result), " sessions lined up for you."),
         type = "message", duration = 5
       )
     }, error = function(e) {
-      msg <- paste("Schedule generation failed:", conditionMessage(e))
+      msg <- paste("Something went wrong building your schedule:", conditionMessage(e))
       message("[ERROR] ", msg)
       showNotification(msg, type = "error", duration = 15)
       schedule_data(NULL)
@@ -811,7 +1095,7 @@ server <- function(input, output, session) {
     tags$div(
       class = "alert alert-warning", role = "alert",
       icon("exclamation-triangle"),
-      tags$b(" Some required sessions could not be scheduled:"),
+      tags$b(" Heads up \u2014 we couldn't fit some of your must-see sessions:"),
       tags$ul(
         lapply(seq_len(nrow(failed)), function(i) {
           r <- failed[i, ]
@@ -821,7 +1105,7 @@ server <- function(input, output, session) {
             ", $", r$cost, ")"))
         })
       ),
-      p("Try increasing budget, raising max price, or reducing required sports.",
+      p("You could try bumping up your budget, raising the per-ticket max, or being a little less picky about must-sees.",
         class = "text-muted mb-0", style = "font-size: 0.85em;")
     )
   })
@@ -830,7 +1114,7 @@ server <- function(input, output, session) {
   output$summary_cards <- renderUI({
     sched <- schedule_data()
     if (is.null(sched) || nrow(sched) == 0) {
-      return(p("Click 'Generate' to build your schedule.", class = "text-muted"))
+      return(p("Hit 'Build My Schedule' to get started!", class = "text-muted"))
     }
 
     good <- sched %>%
@@ -872,6 +1156,7 @@ server <- function(input, output, session) {
       Time = paste(start_time, "-", end_time),
       Sport = sport,
       Event = description,
+      Gender = gender,
       Venue = venue,
       Zone = zone,
       Type = session_type,
@@ -997,7 +1282,7 @@ server <- function(input, output, session) {
     sessions %>% transmute(
       Date = day_label, `Games Day` = games_day,
       Time = paste(start_time, "-", end_time),
-      Sport = sport, Event = description,
+      Sport = sport, Event = description, Gender = gender,
       Venue = venue, Zone = zone, Type = session_type,
       Code = session_code, `Def. Exc.` = default_excitement,
       `Cost Low` = paste0("$", est_cost_low),
@@ -1013,7 +1298,7 @@ server <- function(input, output, session) {
     filename = function() paste0("LA28_Schedule_", Sys.Date(), ".csv"),
     content = function(file) {
       schedule_data() %>%
-        select(date, start_time, end_time, sport, description, venue, zone,
+        select(date, start_time, end_time, sport, description, gender, venue, zone,
                session_type, session_code, user_excitement, cost, zone_hop,
                selection_reason) %>%
         write.csv(file, row.names = FALSE)
@@ -1024,7 +1309,7 @@ server <- function(input, output, session) {
     filename = function() paste0("LA28_Schedule_", Sys.Date(), ".xlsx"),
     content = function(file) {
       out <- schedule_data() %>%
-        select(date, start_time, end_time, sport, description, venue, zone,
+        select(date, start_time, end_time, sport, description, gender, venue, zone,
                session_type, session_code, user_excitement, cost, zone_hop,
                selection_reason)
       if (requireNamespace("openxlsx", quietly = TRUE)) {

@@ -1,0 +1,325 @@
+from_zone,to_zone,drive_minutes
+DTLA,DTLA,0
+DTLA,Exposition Park,10
+DTLA,Inglewood,20
+DTLA,Carson,25
+DTLA,Long Beach,35
+DTLA,Anaheim,45
+DTLA,Pasadena,25
+DTLA,Valley,20
+DTLA,Riviera,25
+DTLA,Universal City,20
+DTLA,Venice,45
+DTLA,Arcadia,45
+DTLA,Pomona,45
+DTLA,City of Industry,45
+DTLA,Trestles Beach,45
+DTLA,Whittier Narrows,45
+DTLA,OKC,45
+DTLA,TBD,45
+Exposition Park,DTLA,10
+Exposition Park,Exposition Park,0
+Exposition Park,Inglewood,20
+Exposition Park,Carson,20
+Exposition Park,Long Beach,30
+Exposition Park,Anaheim,45
+Exposition Park,Pasadena,25
+Exposition Park,Valley,45
+Exposition Park,Riviera,20
+Exposition Park,Universal City,45
+Exposition Park,Venice,20
+Exposition Park,Arcadia,45
+Exposition Park,Pomona,45
+Exposition Park,City of Industry,45
+Exposition Park,Trestles Beach,45
+Exposition Park,Whittier Narrows,45
+Exposition Park,OKC,45
+Exposition Park,TBD,45
+Inglewood,DTLA,20
+Inglewood,Exposition Park,20
+Inglewood,Inglewood,0
+Inglewood,Carson,15
+Inglewood,Long Beach,25
+Inglewood,Anaheim,35
+Inglewood,Pasadena,45
+Inglewood,Valley,45
+Inglewood,Riviera,45
+Inglewood,Universal City,45
+Inglewood,Venice,45
+Inglewood,Arcadia,45
+Inglewood,Pomona,45
+Inglewood,City of Industry,45
+Inglewood,Trestles Beach,45
+Inglewood,Whittier Narrows,45
+Inglewood,OKC,45
+Inglewood,TBD,45
+Carson,DTLA,25
+Carson,Exposition Park,20
+Carson,Inglewood,15
+Carson,Carson,0
+Carson,Long Beach,15
+Carson,Anaheim,30
+Carson,Pasadena,45
+Carson,Valley,45
+Carson,Riviera,45
+Carson,Universal City,45
+Carson,Venice,45
+Carson,Arcadia,45
+Carson,Pomona,45
+Carson,City of Industry,45
+Carson,Trestles Beach,45
+Carson,Whittier Narrows,45
+Carson,OKC,45
+Carson,TBD,45
+Long Beach,DTLA,35
+Long Beach,Exposition Park,30
+Long Beach,Inglewood,25
+Long Beach,Carson,15
+Long Beach,Long Beach,0
+Long Beach,Anaheim,25
+Long Beach,Pasadena,45
+Long Beach,Valley,45
+Long Beach,Riviera,45
+Long Beach,Universal City,45
+Long Beach,Venice,45
+Long Beach,Arcadia,45
+Long Beach,Pomona,45
+Long Beach,City of Industry,45
+Long Beach,Trestles Beach,45
+Long Beach,Whittier Narrows,45
+Long Beach,OKC,45
+Long Beach,TBD,45
+Anaheim,DTLA,45
+Anaheim,Exposition Park,45
+Anaheim,Inglewood,35
+Anaheim,Carson,30
+Anaheim,Long Beach,25
+Anaheim,Anaheim,0
+Anaheim,Pasadena,45
+Anaheim,Valley,45
+Anaheim,Riviera,45
+Anaheim,Universal City,45
+Anaheim,Venice,45
+Anaheim,Arcadia,45
+Anaheim,Pomona,45
+Anaheim,City of Industry,45
+Anaheim,Trestles Beach,45
+Anaheim,Whittier Narrows,45
+Anaheim,OKC,45
+Anaheim,TBD,45
+Pasadena,DTLA,25
+Pasadena,Exposition Park,25
+Pasadena,Inglewood,45
+Pasadena,Carson,45
+Pasadena,Long Beach,45
+Pasadena,Anaheim,45
+Pasadena,Pasadena,0
+Pasadena,Valley,30
+Pasadena,Riviera,45
+Pasadena,Universal City,45
+Pasadena,Venice,45
+Pasadena,Arcadia,15
+Pasadena,Pomona,45
+Pasadena,City of Industry,45
+Pasadena,Trestles Beach,45
+Pasadena,Whittier Narrows,45
+Pasadena,OKC,45
+Pasadena,TBD,45
+Valley,DTLA,20
+Valley,Exposition Park,45
+Valley,Inglewood,45
+Valley,Carson,45
+Valley,Long Beach,45
+Valley,Anaheim,45
+Valley,Pasadena,30
+Valley,Valley,0
+Valley,Riviera,45
+Valley,Universal City,10
+Valley,Venice,45
+Valley,Arcadia,45
+Valley,Pomona,45
+Valley,City of Industry,45
+Valley,Trestles Beach,45
+Valley,Whittier Narrows,45
+Valley,OKC,45
+Valley,TBD,45
+Riviera,DTLA,25
+Riviera,Exposition Park,20
+Riviera,Inglewood,45
+Riviera,Carson,45
+Riviera,Long Beach,45
+Riviera,Anaheim,45
+Riviera,Pasadena,45
+Riviera,Valley,45
+Riviera,Riviera,0
+Riviera,Universal City,45
+Riviera,Venice,15
+Riviera,Arcadia,45
+Riviera,Pomona,45
+Riviera,City of Industry,45
+Riviera,Trestles Beach,45
+Riviera,Whittier Narrows,45
+Riviera,OKC,45
+Riviera,TBD,45
+Universal City,DTLA,20
+Universal City,Exposition Park,45
+Universal City,Inglewood,45
+Universal City,Carson,45
+Universal City,Long Beach,45
+Universal City,Anaheim,45
+Universal City,Pasadena,45
+Universal City,Valley,10
+Universal City,Riviera,45
+Universal City,Universal City,0
+Universal City,Venice,45
+Universal City,Arcadia,45
+Universal City,Pomona,45
+Universal City,City of Industry,45
+Universal City,Trestles Beach,45
+Universal City,Whittier Narrows,45
+Universal City,OKC,45
+Universal City,TBD,45
+Venice,DTLA,45
+Venice,Exposition Park,20
+Venice,Inglewood,45
+Venice,Carson,45
+Venice,Long Beach,45
+Venice,Anaheim,45
+Venice,Pasadena,45
+Venice,Valley,45
+Venice,Riviera,15
+Venice,Universal City,45
+Venice,Venice,0
+Venice,Arcadia,45
+Venice,Pomona,45
+Venice,City of Industry,45
+Venice,Trestles Beach,45
+Venice,Whittier Narrows,45
+Venice,OKC,45
+Venice,TBD,45
+Arcadia,DTLA,45
+Arcadia,Exposition Park,45
+Arcadia,Inglewood,45
+Arcadia,Carson,45
+Arcadia,Long Beach,45
+Arcadia,Anaheim,45
+Arcadia,Pasadena,15
+Arcadia,Valley,45
+Arcadia,Riviera,45
+Arcadia,Universal City,45
+Arcadia,Venice,45
+Arcadia,Arcadia,0
+Arcadia,Pomona,45
+Arcadia,City of Industry,20
+Arcadia,Trestles Beach,45
+Arcadia,Whittier Narrows,45
+Arcadia,OKC,45
+Arcadia,TBD,45
+Pomona,DTLA,45
+Pomona,Exposition Park,45
+Pomona,Inglewood,45
+Pomona,Carson,45
+Pomona,Long Beach,45
+Pomona,Anaheim,45
+Pomona,Pasadena,45
+Pomona,Valley,45
+Pomona,Riviera,45
+Pomona,Universal City,45
+Pomona,Venice,45
+Pomona,Arcadia,45
+Pomona,Pomona,0
+Pomona,City of Industry,15
+Pomona,Trestles Beach,45
+Pomona,Whittier Narrows,45
+Pomona,OKC,45
+Pomona,TBD,45
+City of Industry,DTLA,45
+City of Industry,Exposition Park,45
+City of Industry,Inglewood,45
+City of Industry,Carson,45
+City of Industry,Long Beach,45
+City of Industry,Anaheim,45
+City of Industry,Pasadena,45
+City of Industry,Valley,45
+City of Industry,Riviera,45
+City of Industry,Universal City,45
+City of Industry,Venice,45
+City of Industry,Arcadia,20
+City of Industry,Pomona,15
+City of Industry,City of Industry,0
+City of Industry,Trestles Beach,45
+City of Industry,Whittier Narrows,45
+City of Industry,OKC,45
+City of Industry,TBD,45
+Trestles Beach,DTLA,45
+Trestles Beach,Exposition Park,45
+Trestles Beach,Inglewood,45
+Trestles Beach,Carson,45
+Trestles Beach,Long Beach,45
+Trestles Beach,Anaheim,45
+Trestles Beach,Pasadena,45
+Trestles Beach,Valley,45
+Trestles Beach,Riviera,45
+Trestles Beach,Universal City,45
+Trestles Beach,Venice,45
+Trestles Beach,Arcadia,45
+Trestles Beach,Pomona,45
+Trestles Beach,City of Industry,45
+Trestles Beach,Trestles Beach,0
+Trestles Beach,Whittier Narrows,45
+Trestles Beach,OKC,45
+Trestles Beach,TBD,45
+Whittier Narrows,DTLA,45
+Whittier Narrows,Exposition Park,45
+Whittier Narrows,Inglewood,45
+Whittier Narrows,Carson,45
+Whittier Narrows,Long Beach,45
+Whittier Narrows,Anaheim,45
+Whittier Narrows,Pasadena,45
+Whittier Narrows,Valley,45
+Whittier Narrows,Riviera,45
+Whittier Narrows,Universal City,45
+Whittier Narrows,Venice,45
+Whittier Narrows,Arcadia,45
+Whittier Narrows,Pomona,45
+Whittier Narrows,City of Industry,45
+Whittier Narrows,Trestles Beach,45
+Whittier Narrows,Whittier Narrows,0
+Whittier Narrows,OKC,45
+Whittier Narrows,TBD,45
+OKC,DTLA,45
+OKC,Exposition Park,45
+OKC,Inglewood,45
+OKC,Carson,45
+OKC,Long Beach,45
+OKC,Anaheim,45
+OKC,Pasadena,45
+OKC,Valley,45
+OKC,Riviera,45
+OKC,Universal City,45
+OKC,Venice,45
+OKC,Arcadia,45
+OKC,Pomona,45
+OKC,City of Industry,45
+OKC,Trestles Beach,45
+OKC,Whittier Narrows,45
+OKC,OKC,0
+OKC,TBD,45
+TBD,DTLA,45
+TBD,Exposition Park,45
+TBD,Inglewood,45
+TBD,Carson,45
+TBD,Long Beach,45
+TBD,Anaheim,45
+TBD,Pasadena,45
+TBD,Valley,45
+TBD,Riviera,45
+TBD,Universal City,45
+TBD,Venice,45
+TBD,Arcadia,45
+TBD,Pomona,45
+TBD,City of Industry,45
+TBD,Trestles Beach,45
+TBD,Whittier Narrows,45
+TBD,OKC,45
+TBD,TBD,0

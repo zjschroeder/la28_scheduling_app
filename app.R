@@ -161,7 +161,7 @@ build_schedule <- function(
   message("[build_schedule] Pool after date/sport/gender filter: ", nrow(pool), " rows")
 
   pool$user_excitement <- sapply(pool$sport, function(s) {
-    if (s %in% names(excitement_scores)) excitement_scores[[s]] else 4.5
+    if (s %in% names(excitement_scores)) excitement_scores[[s]] else 5.5
   })
 
   pool$cost <- if (use_cost_low) pool$est_cost_low else pool$est_cost_mid
@@ -607,7 +607,7 @@ ui <- page_navbar(
           sliderInput("max_sessions", "How many sessions can you handle per day?",
                       min = 1, max = 3, value = 2, step = 1),
           dateRangeInput("date_range", "When are you in town?",
-                         start = "2028-07-14", end = "2028-07-30",
+                         start = "2028-07-10", end = "2028-07-30",
                          min = "2028-07-10", max = "2028-07-30"),
           checkboxInput("use_low_cost",
                         "Be optimistic about ticket prices", value = FALSE)
@@ -632,7 +632,7 @@ ui <- page_navbar(
             class = "text-muted", style = "font-size: 0.85em;"),
           sliderInput("finals_excitement",
                       "How much do you care about seeing finals?",
-                      min = 1, max = 10, value = 8, step = 0.5,
+                      min = 1, max = 10, value = 5.5, step = 0.5,
                       ticks = FALSE),
           tags$div(
             style = "display: flex; justify-content: space-between; font-size: 0.75em; color: #888; margin-top: -12px; margin-bottom: 12px; padding: 0 4px;",
@@ -642,7 +642,7 @@ ui <- page_navbar(
           ),
           sliderInput("bronze_excitement",
                       "What about bronze medal matches?",
-                      min = 1, max = 10, value = 5, step = 0.5,
+                      min = 1, max = 10, value = 5.5, step = 0.5,
                       ticks = FALSE),
           tags$div(
             style = "display: flex; justify-content: space-between; font-size: 0.75em; color: #888; margin-top: -12px; margin-bottom: 8px; padding: 0 4px;",
@@ -924,8 +924,7 @@ server <- function(input, output, session) {
 
     lapply(sel, function(s) {
       sid <- sport_id(s)
-      def <- as.numeric(default_scores[s])
-      if (is.na(def)) def <- 4.5
+      def <- 5.5
       has_f <- s %in% sports_with_finals
       has_b <- s %in% sports_with_bronze
       sport_genders <- genders_by_sport[[s]]
@@ -983,7 +982,7 @@ server <- function(input, output, session) {
     scores <- setNames(numeric(length(sel)), sel)
     for (s in sel) {
       val <- input[[ paste0("exc_", sport_id(s)) ]]
-      scores[s] <- if (!is.null(val)) val else 4.5
+      scores[s] <- if (!is.null(val)) val else 5.5
     }
     scores
   })
